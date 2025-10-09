@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Network Mapping - New</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <style>
+        body {
+            background-color: #f8f9fa;
+        }
+
+        .mapping-container {
+            position: relative;
+            height: calc(100vh - 200px);
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+
+        .map-controls {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 1000;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 10px;
+        }
+
+        .map-legend {
+            position: absolute;
+            bottom: 30px;
+            left: 10px;
+            z-index: 1000;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 15px;
+            font-size: 12px;
+        }
+
+        .stats-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .layer-toggle {
+            margin-bottom: 10px;
+        }
+
+        .layer-toggle label {
+            font-size: 14px;
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        .btn-layer {
+            margin-right: 5px;
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid mt-4">
+        <!-- Page Header -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h2><i class="bi bi-map"></i> Network Mapping</h2>
+                        <p class="text-muted mb-0">Visualize and manage your network infrastructure</p>
+                    </div>
+                    <div>
+                        <button class="btn btn-primary" onclick="refreshMappingData()">
+                            <i class="bi bi-arrow-clockwise"></i> Refresh Data
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics Cards -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="stats-card text-center">
+                    <i class="bi bi-people fs-1 mb-2"></i>
+                    <h3 id="totalCustomers">0</h3>
+                    <p>Total Customers</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card text-center">
+                    <i class="bi bi-diagram-3 fs-1 mb-2"></i>
+                    <h3 id="totalODPs">0</h3>
+                    <p>ODP Points</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card text-center">
+                    <i class="bi bi-bezier fs-1 mb-2"></i>
+                    <h3 id="totalCables">0</h3>
+                    <p>Cable Routes</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card text-center">
+                    <i class="bi bi-router fs-1 mb-2"></i>
+                    <h3 id="totalDevices">0</h3>
+                    <p>Network Devices</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Map Container -->
+        <div class="row">
+            <div class="col-12">
+                <div class="mapping-container">
+                    <div id="map"></div>
+
+                    <!-- Map Controls -->
+                    <div class="map-controls">
+                        <h6 class="mb-3">Map Layers</h6>
+
+                        <div class="layer-toggle">
+                            <label>Base Layers:</label><br>
+                            <div class="btn-group btn-group-sm" role="group">
+                                <input type="radio" class="btn-check" name="baseLayer" id="lightLayer" checked>
+                                <label class="btn btn-outline-primary" for="lightLayer">Light</label>
+
+                                <input type="radio" class="btn-check" name="baseLayer" id="satelliteLayer">
+                                <label class="btn btn-outline-primary" for="satelliteLayer">Satellite</label>
+                            </div>
+                        </div>
+
+                        <div class="layer-toggle">
+                            <label>Overlay Layers:</label><br>
+                            <div class="btn-group-vertical btn-group-sm" role="group">
+                                <input type="checkbox" class="btn-check" id="customersLayer">
+                                <label class="btn btn-outline-secondary btn-layer" for="customersLayer">
+                                    <i class="bi bi-people"></i> Customers
+                                </label>
+
+                                <input type="checkbox" class="btn-check" id="odpsLayer" checked>
+                                <label class="btn btn-outline-secondary btn-layer" for="odpsLayer">
+                                    <i class="bi bi-diagram-3"></i> ODPs
+                                </label>
+
+                                <input type="checkbox" class="btn-check" id="cablesLayer" checked>
+                                <label class="btn btn-outline-secondary btn-layer" for="cablesLayer">
+                                    <i class="bi bi-bezier"></i> Cables
+                                </label>
+
+                                <input type="checkbox" class="btn-check" id="devicesLayer" checked>
+                                <label class="btn btn-outline-secondary btn-layer" for="devicesLayer">
+                                    <i class="bi bi-router"></i> Devices
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Map Legend -->
+                    <div class="map-legend">
+                        <h6>Legend</h6>
+                        <div class="d-flex flex-column">
+                            <div><i class="bi bi-house-fill text-primary"></i> Customer Location</div>
+                            <div><i class="bi bi-diagram-3-fill text-success"></i> ODP Point</div>
+                            <div><i class="bi bi-bezier text-warning"></i> Cable Route</div>
+                            <div><i class="bi bi-router-fill text-danger"></i> Network Device</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Modal -->
+    <div class="modal fade" id="loadingModal" tabindex="-1">
+        <div class="modal-dialog modal-sm modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-body text-center">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="mt-2 mb-0">Loading mapping data...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        // Initialize variables
+        let map = null;
+        let customers = [];
+        let odps = [];
+        let cables = [];
+        let devices = [];
+        let odpConnections = [];
+
+        // Layer groups
+        let customersLayerGroup = L.layerGroup();
+        let odpsLayerGroup = L.layerGroup();
+        let cablesLayerGroup = L.layerGroup();
+        let devicesLayerGroup = L.layerGroup();
+
+        // Base layers
+        let lightLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+            maxZoom: 20
+        });
+
+        let satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            attribution: '© Esri — Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community',
+            maxZoom: 20
+        });
+
+        // Initialize map
+        function initMap() {
+            console.log('🗺️ Initializing Network Mapping...');
+
+            // Initialize map centered on a default location (you can change this)
+            map = L.map('map', {
+                center: [-6.2, 106.816666], // Jakarta coordinates as default
+                zoom: 13,
+                layers: [lightLayer]
+            });
+
+            // Add layer control
+            let baseMaps = {
+                "Light": lightLayer,
+                "Satellite": satelliteLayer
+            };
+
+            let overlayMaps = {
+                "Customers": customersLayerGroup,
+                "ODPs": odpsLayerGroup,
+                "Cables": cablesLayerGroup,
+                "Devices": devicesLayerGroup
+            };
+
+            L.control.layers(baseMaps, overlayMaps).addTo(map);
+
+            // Add layer groups to map
+            customersLayerGroup.addTo(map);
+            odpsLayerGroup.addTo(map);
+            cablesLayerGroup.addTo(map);
+            devicesLayerGroup.addTo(map);
+
+            console.log('✅ Map initialized successfully');
+        }
+
+        // Load mapping data from server
+        async function loadMappingData() {
+            try {
+                console.log('📡 Loading mapping data...');
+                showLoadingModal();
+
+                // Load comprehensive mapping data
+                const response = await fetch('/admin/api/mapping/devices');
+                const data = await response.json();
+
+                if (data.success) {
+                    console.log('📊 Mapping data loaded:', {
+                        odps: data.data.odps?.length || 0,
+                        cableRoutes: data.data.cableRoutes?.length || 0,
+                        devices: data.data.devicesWithCoords?.length || 0
+                    });
+
+                    // Load ODPs from database
+                    if (data.data.odps && data.data.odps.length > 0) {
+                        odps = data.data.odps;
+                        loadODPsFromDatabase();
+                    }
+
+                    // Load cable routes from database
+                    if (data.data.cableRoutes && data.data.cableRoutes.length > 0) {
+                        cables = data.data.cableRoutes;
+                        loadCablesFromDatabase();
+                    }
+
+                    // Load devices from GenieACS
+                    if (data.data.devicesWithCoords && data.data.devicesWithCoords.length > 0) {
+                        devices = data.data.devicesWithCoords;
+                        loadDevicesFromGenieACS();
+                    }
+
+                    // Load ODP connections
+                    if (data.data.odpConnections && data.data.odpConnections.length > 0) {
+                        odpConnections = data.data.odpConnections;
+                        loadODPConnections();
+                    }
+
+                    // Update statistics
+                    updateStatistics(data.data);
+
+                    console.log('✅ Mapping data loaded successfully');
+                } else {
+                    console.error('❌ Failed to load mapping data:', data.message);
+                    alert('Failed to load mapping data: ' + data.message);
+                }
+
+            } catch (error) {
+                console.error('❌ Error loading mapping data:', error);
+                alert('Error loading mapping data: ' + error.message);
+            } finally {
+                hideLoadingModal();
+            }
+        }
+
+        // Load ODPs from database
+        function loadODPsFromDatabase() {
+            console.log('📍 Loading ODPs from database...');
+
+            odpsLayerGroup.clearLayers();
+
+            odps.forEach(odp => {
+                if (odp.latitude && odp.longitude) {
+                    let marker = L.marker([odp.latitude, odp.longitude], {
+                        icon: L.divIcon({
+                            className: 'custom-odp-marker',
+                            html: '<i class="bi bi-diagram-3-fill" style="color: #28a745; font-size: 20px;"></i>',
+                            iconSize: [20, 20],
+                            iconAnchor: [10, 10]
+                        })
+                    }).bindPopup(`
+                        <div class="text-center">
+                            <h6><i class="bi bi-diagram-3"></i> ODP Point</h6>
+                            <p><strong>Name:</strong> ${odp.name || 'N/A'}</p>
+                            <p><strong>Location:</strong> ${odp.latitude}, ${odp.longitude}</p>
+                            <p><strong>Status:</strong> <span class="badge bg-success">Active</span></p>
+                        </div>
+                    `);
+
+                    marker.addTo(odpsLayerGroup);
+                }
+            });
+
+            console.log(`✅ Loaded ${odps.length} ODPs`);
+        }
+
+        // Load cables from database
+        function loadCablesFromDatabase() {
+            console.log('🔗 Loading cable routes from database...');
+
+            cablesLayerGroup.clearLayers();
+
+            cables.forEach(cable => {
+                if (cable.coordinates && cable.coordinates.length > 0) {
+                    let polyline = L.polyline(cable.coordinates, {
+                        color: '#ffc107',
+                        weight: 4,
+                        opacity: 0.8
+                    }).bindPopup(`
+                        <div class="text-center">
+                            <h6><i class="bi bi-bezier"></i> Cable Route</h6>
+                            <p><strong>Name:</strong> ${cable.name || 'N/A'}</p>
+                            <p><strong>Type:</strong> ${cable.type || 'N/A'}</p>
+                            <p><strong>Length:</strong> ${cable.length || 'N/A'}m</p>
+                        </div>
+                    `);
+
+                    polyline.addTo(cablesLayerGroup);
+                }
+            });
+
+            console.log(`✅ Loaded ${cables.length} cable routes`);
+        }
+
+        // Load devices from GenieACS
+        function loadDevicesFromGenieACS() {
+            console.log('📡 Loading devices from GenieACS...');
+
+            devicesLayerGroup.clearLayers();
+
+            devices.forEach(device => {
+                if (device.latitude && device.longitude) {
+                    let marker = L.marker([device.latitude, device.longitude], {
+                        icon: L.divIcon({
+                            className: 'custom-device-marker',
+                            html: '<i class="bi bi-router-fill" style="color: #dc3545; font-size: 18px;"></i>',
+                            iconSize: [18, 18],
+                            iconAnchor: [9, 9]
+                        })
+                    }).bindPopup(`
+                        <div class="text-center">
+                            <h6><i class="bi bi-router"></i> Network Device</h6>
+                            <p><strong>IP:</strong> ${device.ip || 'N/A'}</p>
+                            <p><strong>MAC:</strong> ${device.mac || 'N/A'}</p>
+                            <p><strong>Model:</strong> ${device.model || 'N/A'}</p>
+                            <p><strong>Status:</strong> <span class="badge bg-${device.status === 'online' ? 'success' : 'danger'}">${device.status || 'Unknown'}</span></p>
+                        </div>
+                    `);
+
+                    marker.addTo(devicesLayerGroup);
+                }
+            });
+
+            console.log(`✅ Loaded ${devices.length} devices`);
+        }
+
+        // Load ODP connections
+        function loadODPConnections() {
+            console.log('🔗 Loading ODP connections...');
+
+            odpConnections.forEach(connection => {
+                // Draw lines between connected ODPs
+                if (connection.fromOdp && connection.toOdp) {
+                    let fromOdp = odps.find(o => o.id === connection.fromOdp);
+                    let toOdp = odps.find(o => o.id === connection.toOdp);
+
+                    if (fromOdp && toOdp && fromOdp.latitude && fromOdp.longitude && toOdp.latitude && toOdp.longitude) {
+                        L.polyline([
+                            [fromOdp.latitude, fromOdp.longitude],
+                            [toOdp.latitude, toOdp.longitude]
+                        ], {
+                            color: '#6f42c1',
+                            weight: 2,
+                            opacity: 0.6,
+                            dashArray: '5, 5'
+                        }).addTo(cablesLayerGroup);
+                    }
+                }
+            });
+
+            console.log(`✅ Loaded ${odpConnections.length} ODP connections`);
+        }
+
+        // Update statistics
+        function updateStatistics(data) {
+            document.getElementById('totalCustomers').textContent = data.customers?.length || 0;
+            document.getElementById('totalODPs').textContent = data.odps?.length || 0;
+            document.getElementById('totalCables').textContent = data.cableRoutes?.length || 0;
+            document.getElementById('totalDevices').textContent = data.devicesWithCoords?.length || 0;
+        }
+
+        // Refresh mapping data
+        function refreshMappingData() {
+            console.log('🔄 Refreshing mapping data...');
+            loadMappingData();
+        }
+
+        // Show loading modal
+        function showLoadingModal() {
+            const modal = new bootstrap.Modal(document.getElementById('loadingModal'));
+            modal.show();
+        }
+
+        // Hide loading modal
+        function hideLoadingModal() {
+            const modal = bootstrap.Modal.getInstance(document.getElementById('loadingModal'));
+            if (modal) {
+                modal.hide();
+            }
+        }
+
+        // Layer control event listeners
+        document.getElementById('customersLayer').addEventListener('change', function() {
+            if (this.checked) {
+                map.addLayer(customersLayerGroup);
+            } else {
+                map.removeLayer(customersLayerGroup);
+            }
+        });
+
+        document.getElementById('odpsLayer').addEventListener('change', function() {
+            if (this.checked) {
+                map.addLayer(odpsLayerGroup);
+            } else {
+                map.removeLayer(odpsLayerGroup);
+            }
+        });
+
+        document.getElementById('cablesLayer').addEventListener('change', function() {
+            if (this.checked) {
+                map.addLayer(cablesLayerGroup);
+            } else {
+                map.removeLayer(cablesLayerGroup);
+            }
+        });
+
+        document.getElementById('devicesLayer').addEventListener('change', function() {
+            if (this.checked) {
+                map.addLayer(devicesLayerGroup);
+            } else {
+                map.removeLayer(devicesLayerGroup);
+            }
+        });
+
+        // Base layer control
+        document.querySelectorAll('input[name="baseLayer"]').forEach(radio => {
+            radio.addEventListener('change', function() {
+                if (this.checked) {
+                    if (this.id === 'lightLayer') {
+                        map.removeLayer(satelliteLayer);
+                        map.addLayer(lightLayer);
+                    } else if (this.id === 'satelliteLayer') {
+                        map.removeLayer(lightLayer);
+                        map.addLayer(satelliteLayer);
+                    }
+                }
+            });
+        });
+
+        // Initialize map when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            initMap();
+            loadMappingData();
+
+            // Auto-refresh every 5 minutes
+            setInterval(refreshMappingData, 5 * 60 * 1000);
+        });
+
+        // Handle window resize
+        window.addEventListener('resize', function() {
+            if (map) {
+                setTimeout(function() {
+                    map.invalidateSize();
+                }, 100);
+            }
+        });
+    </script>
+</body>
+</html>
